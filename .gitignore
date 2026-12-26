@@ -30,8 +30,10 @@ tmp/
 .DS_Store
 Thumbs.db
 
-# environment files
-.env
+# environment files: only the local overrides are ignored, and only they
+# may hold secrets. .env and .env.{env} are shared and are checked in.
 .env.local
 .env.*.local
+# *.test above ignores Go test binaries, which would also catch this one.
+!.env.test
 
