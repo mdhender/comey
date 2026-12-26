@@ -1,0 +1,37 @@
+*~
+*.exe
+*.gz
+*.log
+*.out
+*.pdf
+*.so
+*.swp
+*.tar
+*.test
+*.tgz
+*.zip
+
+go.work
+go.work.sum
+tmp/
+
+# editors
+.cursor/
+.idea/
+.vscode/
+.zed/
+
+# agents
+.amp/
+.claude/
+.codex/
+
+# os junk
+.DS_Store
+Thumbs.db
+
+# environment files
+.env
+.env.local
+.env.*.local
+
