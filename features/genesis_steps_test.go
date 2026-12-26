@@ -21,7 +21,7 @@ import (
 // genesisWorld is the part of a scenario's state that the genesis steps
 // share.
 type genesisWorld struct {
-	// terrain is the terrain table of the Worldographer configuration.
+	// terrain is the import table of the Worldographer configuration.
 	terrain map[string]string
 
 	// export is the export table of the Worldographer configuration.
@@ -33,6 +33,10 @@ type genesisWorld struct {
 	// worldMap is the world map that the Given steps of the export feature
 	// write to the game's data folder.
 	worldMap *worldMapFile
+
+	// output is the file the export step named for the exported map, or
+	// empty for the default.
+	output string
 
 	// before is the world map file as it was before the export, kept by
 	// the step that converts the exported map.
@@ -117,7 +121,7 @@ func (w *world) genesisConvertsTheMap() error {
 
 // writeConfiguration writes the scenario's Worldographer configuration.
 func (w *world) writeConfiguration() error {
-	cfg := genesis.WorldographerConfiguration{Terrain: w.genesis.terrain, Export: w.genesis.export}
+	cfg := genesis.WorldographerConfiguration{Import: w.genesis.terrain, Export: w.genesis.export}
 	data, err := json.Marshal(cfg)
 	if err != nil {
 		return err

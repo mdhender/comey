@@ -58,7 +58,7 @@ const (
 	// must have.
 	OrientationColumns = "COLUMNS"
 
-	// AnyTerrain is the key in the configuration's terrain table that
+	// AnyTerrain is the key in the configuration's import table that
 	// matches every Worldographer terrain the table does not name.
 	AnyTerrain = "*"
 
@@ -72,12 +72,12 @@ const (
 // WorldographerConfiguration says how to convert a Worldographer map, and
 // how to export the world map back to one.
 type WorldographerConfiguration struct {
-	// Terrain maps the name of a Worldographer terrain to the terrain of
+	// Import maps the name of a Worldographer terrain to the terrain of
 	// the world map. The key AnyTerrain matches any terrain not named.
-	Terrain map[string]string `json:"terrain"`
+	Import map[string]string `json:"import"`
 
 	// Export maps a terrain of the world map to the Worldographer terrain
-	// that draws it in an exported map. Terrain must convert each of them
+	// that draws it in an exported map. Import must convert each of them
 	// back to the same terrain.
 	Export map[string]string `json:"export,omitempty"`
 }
@@ -97,10 +97,10 @@ func LoadWorldographerConfiguration(path string) (*WorldographerConfiguration, e
 
 // terrain returns the world map's terrain for a Worldographer terrain.
 func (c *WorldographerConfiguration) terrain(name string) (string, bool) {
-	if terrain, ok := c.Terrain[name]; ok {
+	if terrain, ok := c.Import[name]; ok {
 		return terrain, true
 	}
-	terrain, ok := c.Terrain[AnyTerrain]
+	terrain, ok := c.Import[AnyTerrain]
 	return terrain, ok
 }
 
@@ -309,10 +309,11 @@ func ExportMap(world *WorldMap, cfg *WorldographerConfiguration) (*wxx.Map_t, er
 
 // ExportGameMap exports the world map of a game, WorldMapFile in the data
 // folder of gamesDir/game, as told by the configuration file. It writes the
-// Worldographer map to WorldographerMapFile in the game's reports folder,
-// creating the folder if need be and replacing the file if it exists.
-// Nothing is written unless the whole map exports.
-func ExportGameMap(gamesDir, game, configuration string) error {
+// Worldographer map to the file output, or, when output is empty, to
+// WorldographerMapFile in the game's reports folder. It creates the folder
+// of that file if need be and replaces the file if it exists. Nothing is
+// written unless the whole map exports.
+func ExportGameMap(gamesDir, game, output, configuration string) error {
 	cfg, err := LoadWorldographerConfiguration(configuration)
 	if err != nil {
 		return err
@@ -326,7 +327,9 @@ func ExportGameMap(gamesDir, game, configuration string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", input, err)
 	}
-	output := filepath.Join(gamesDir, game, "reports", WorldographerMapFile)
+	if output == "" {
+		output = filepath.Join(gamesDir, game, "reports", WorldographerMapFile)
+	}
 	if err := os.MkdirAll(filepath.Dir(output), 0o755); err != nil {
 		return err
 	}

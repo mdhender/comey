@@ -32,6 +32,7 @@ func registerGenesisExportSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Given(`^the world map has "([^"]*)" at `+xy+`$`, w.theWorldMapHas)
 	sc.Given(`^the world map has no hex at `+xy+`$`, w.theWorldMapHasNoHexAt)
 	sc.When(`^genesis exports the world map$`, w.genesisExportsTheWorldMap)
+	sc.When(`^genesis exports the world map to "([^"]*)"$`, w.genesisExportsTheWorldMapTo)
 	sc.When(`^genesis converts the exported map$`, w.genesisConvertsTheExportedMap)
 	sc.Then(`^the exported map is (\d+) columns wide and (\d+) rows high, oriented by columns$`, w.theExportedMapIs)
 	sc.Then(`^every hex of the exported map is "([^"]*)"$`, w.everyHexOfTheExportedMapIs)
@@ -40,10 +41,18 @@ func registerGenesisExportSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Then(`^genesis fails because a terrain would not convert back to itself$`, w.genesisFailsWith(genesis.ErrInconsistentTerrain))
 	sc.Then(`^genesis fails because the world map is missing a hex$`, w.genesisFailsWith(genesis.ErrMissingHex))
 	sc.Then(`^no Worldographer map is written$`, w.noWorldographerMapIsWritten)
+	sc.Then(`^nothing is written to the game's reports folder$`, w.nothingIsWrittenToTheReportsFolder)
 }
 
+func (w *world) reportsPath() string { return filepath.Join(w.dir, exportGame, "reports") }
+
+// exportedMapPath is the file the exported map is written to: the one the
+// scenario named, or the default in the game's reports folder.
 func (w *world) exportedMapPath() string {
-	return filepath.Join(w.dir, exportGame, "reports", "world-map.wxx")
+	if w.genesis.output != "" {
+		return w.genesis.output
+	}
+	return filepath.Join(w.reportsPath(), "world-map.wxx")
 }
 
 func (w *world) theConfigurationExports(table *godog.Table) error {
@@ -118,13 +127,23 @@ func (w *world) writeWorldMap() error {
 // genesisExportsTheWorldMap writes the configuration and has genesis export
 // the game's world map, as the command line does.
 func (w *world) genesisExportsTheWorldMap() error {
+	return w.genesisExportsTheWorldMapTo("")
+}
+
+// genesisExportsTheWorldMapTo is genesisExportsTheWorldMap with the file to
+// write named by its path in the scenario's directory, or empty for the
+// default.
+func (w *world) genesisExportsTheWorldMapTo(output string) error {
+	if output != "" {
+		w.genesis.output = filepath.Join(w.dir, filepath.FromSlash(output))
+	}
 	if w.genesis.err != nil {
 		return fmt.Errorf("an earlier step failed: %w", w.genesis.err)
 	}
 	if err := w.writeConfiguration(); err != nil {
 		return err
 	}
-	w.genesis.err = genesis.ExportGameMap(w.dir, exportGame, w.configurationPath())
+	w.genesis.err = genesis.ExportGameMap(w.dir, exportGame, w.genesis.output, w.configurationPath())
 	return nil
 }
 
@@ -223,4 +242,15 @@ func (w *world) noWorldographerMapIsWritten() error {
 		return err
 	}
 	return errors.New("a Worldographer map was written")
+}
+
+func (w *world) nothingIsWrittenToTheReportsFolder() error {
+	_, err := os.Stat(w.reportsPath())
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return errors.New("the game's reports folder was created")
 }

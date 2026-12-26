@@ -81,14 +81,14 @@ Agents may commit directly to `main` and push, provided both of these hold:
   Step to a neighbour with `coords.Neighbor` and a `coords.Direction`, and test for the edge of the map with `Grid.Contains` or `Grid.ContainsHex`.
   The (q,r) frame is the one `wxx` gives a column-oriented map (odd-q, rows numbered from the top), so `genesis` takes `Tile_t.Coords` as it is.
 - `cmd/genesis` is the command line that sets up new games, built the same way as `cmd/comey`.
-  Its commands so far are `genesis convert map --input <map.wxx> --output <world-map.json> --worldographer-configuration <worldographer.json>` and `genesis export map --game <gameID> --worldographer-configuration <worldographer.json>`.
+  Its commands so far are `genesis convert map --input <map.wxx> --output <world-map.json> --worldographer-configuration <worldographer.json>` and `genesis export map --game <gameID> [--output <map.wxx>] --worldographer-configuration <worldographer.json>`.
 - `internal/genesis` holds what `cmd/genesis` does.
   `ConvertMapFile` reads a Worldographer map with `github.com/maloquacious/wxx` (`xmlio.ReadFile`) and writes the world map as JSON, one hex per line, each named by its (x,y) and sorted by x and then y.
   In memory the world map is keyed by `hexg.Hex`.
   The Worldographer map must be 100 columns by 100 rows and oriented by columns.
-  The Worldographer configuration is a JSON file whose `terrain` object maps Worldographer terrain names to world map terrain; the key `*` matches any terrain not named, and without it an unnamed terrain is an error.
+  The Worldographer configuration is a JSON file whose `import` object maps Worldographer terrain names to world map terrain; the key `*` matches any terrain not named, and without it an unnamed terrain is an error.
   Nothing is written unless the whole map converts.
-  `ExportGameMap` goes the other way: it reads `{games-dir}/{gameID}/data/world-map.json` and writes `{games-dir}/{gameID}/reports/world-map.wxx`.
+  `ExportGameMap` goes the other way: it reads `{games-dir}/{gameID}/data/world-map.json` and writes `{games-dir}/{gameID}/reports/world-map.wxx`, or the file `--output` names.
   The configuration's `export` object maps each world map terrain to the Worldographer terrain that draws it, and each of those must convert back to the same terrain, so that converting an export gives back the world map.
   Tests build their Worldographer maps with `xmlio.NewMap` and `xmlio.WriteFile` rather than checked-in `.wxx` files.
   The `wxx` dependency is pinned to a beta release, because the last stable release cannot read Worldographer 2.09 files.

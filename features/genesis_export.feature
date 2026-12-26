@@ -1,7 +1,8 @@
 Feature: Genesis exports the world map of a game to Worldographer
   The gamemaster checks a game's world map by opening it in Worldographer.
   Genesis reads the world map from the game's data folder and writes it as a
-  Worldographer map in the game's reports folder.
+  Worldographer map in the game's reports folder, or to the file the
+  gamemaster names.
   The export table of the Worldographer configuration says which Worldographer
   terrain draws each terrain of the world map.
   Each of those must convert back to the same terrain, so that converting the
@@ -29,6 +30,11 @@ Feature: Genesis exports the world map of a game to Worldographer
     When genesis exports the world map
     Then the exported map is 100 columns wide and 100 rows high, oriented by columns
     And every hex of the exported map is "Classic/Flat Grassland"
+
+  Scenario: The gamemaster can name the file the exported map is written to
+    When genesis exports the world map to "elsewhere/world-export.wxx"
+    Then the exported map is 100 columns wide and 100 rows high, oriented by columns
+    And nothing is written to the game's reports folder
 
   Scenario: The world map counts y from the bottom, and Worldographer counts rows from the top
     Given the world map has "seas" at (0,99)

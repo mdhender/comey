@@ -25,7 +25,7 @@ func TestRun(t *testing.T) {
 	// is too small.
 	writeMap(t, "map.wxx", genesis.MapColumns, genesis.MapRows)
 	writeMap(t, "small.wxx", 10, 10)
-	if err := os.WriteFile("worldographer.json", []byte(`{"terrain":{"Blank":"voids"},"export":{"voids":"Blank"}}`), 0o644); err != nil {
+	if err := os.WriteFile("worldographer.json", []byte(`{"import":{"Blank":"voids"},"export":{"voids":"Blank"}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -53,6 +53,7 @@ func TestRun(t *testing.T) {
 		{name: "no configuration", args: []string{"convert", "map", "--input", "map.wxx", "--output", "x.json"}, wantCode: 1, wantStderr: "--worldographer-configuration is required"},
 		{name: "unexpected argument", args: append(convert("map.wxx", "x.json", "worldographer.json"), "extra"), wantCode: 1, wantStderr: "unexpected argument"},
 		{name: "export map", args: export("out", "worldographer.json"), wantOutput: "out/reports/world-map.wxx"},
+		{name: "export map output", args: append(export("out", "worldographer.json"), "--output", "elsewhere/export.wxx"), wantOutput: "elsewhere/export.wxx"},
 		{name: "missing game", args: export("nope", "worldographer.json"), wantCode: 1, wantStderr: "nope"},
 		{name: "export no game", args: []string{"export", "map", "--worldographer-configuration", "worldographer.json"}, wantCode: 1, wantStderr: "--game is required"},
 		{name: "export no configuration", args: []string{"export", "map", "--game", "out"}, wantCode: 1, wantStderr: "--worldographer-configuration is required"},

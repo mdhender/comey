@@ -139,10 +139,11 @@ func newExportCommand(parent *ff.FlagSet, cfg *config.Config) *ff.Command {
 func newExportMapCommand(parent *ff.FlagSet, cfg *config.Config) *ff.Command {
 	flags := ff.NewFlagSet("map").SetParent(parent)
 	game := flags.StringLong("game", "", "ID of the game whose world map to export")
+	output := flags.StringLong("output", "", "path of the Worldographer map (.wxx) to write (default: world-map.wxx in the game's reports folder)")
 	configuration := flags.StringLong("worldographer-configuration", "", "path of the Worldographer configuration (.json)")
 	return &ff.Command{
 		Name:      "map",
-		Usage:     "genesis export map --game <ID> --worldographer-configuration <PATH>",
+		Usage:     "genesis export map --game <ID> [--output <PATH>] --worldographer-configuration <PATH>",
 		ShortHelp: "export the world map of a game as a Worldographer map",
 		Flags:     flags,
 		Exec: func(ctx context.Context, args []string) error {
@@ -157,7 +158,7 @@ func newExportMapCommand(parent *ff.FlagSet, cfg *config.Config) *ff.Command {
 					return fmt.Errorf("export map: --%s is required", required.name)
 				}
 			}
-			if err := genesis.ExportGameMap(cfg.GamesDir, *game, *configuration); err != nil {
+			if err := genesis.ExportGameMap(cfg.GamesDir, *game, *output, *configuration); err != nil {
 				return fmt.Errorf("export map: %w", err)
 			}
 			return nil
