@@ -14,7 +14,8 @@ What is actually here today:
 - a package that reports the version;
 - a constant error type;
 - a configuration package;
-- a command line that can print its own version and nothing else.
+- a command line that can print its own version and nothing else;
+- a `genesis` command line that converts a Worldographer map into the world map.
 
 ## The plan
 
@@ -43,13 +44,37 @@ go build ./...
 go test ./...
 ```
 
-The only thing to run is the version command:
+The `comey` command can only print its version:
 
 ```sh
 go build -o tmp/comey ./cmd/comey
 tmp/comey version           # the short version
 tmp/comey version --full    # with the build metadata
 ```
+
+Genesis converts a 100 by 100, column-oriented Worldographer map into the world map:
+
+```sh
+go build -o tmp/genesis ./cmd/genesis
+tmp/genesis convert map \
+    --input games/maps/comey-flat-savanna.wxx \
+    --output games/tidepool/data/world-map.json \
+    --worldographer-configuration games/maps/worldographer.json
+```
+
+The Worldographer configuration maps Worldographer terrain names to the terrain of the world map; `*` matches any terrain not named:
+
+```json
+{
+  "terrain": {
+    "Blank": "void",
+    "Classic/Flat Savanna": "plains",
+    "*": "unknown"
+  }
+}
+```
+
+The behaviour is specified by the feature files in `features`, which `go test ./...` runs.
 
 ## Configuration
 
