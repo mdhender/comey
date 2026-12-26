@@ -1,0 +1,60 @@
+# Comey
+
+Comey is the engine for the game medokh.
+It will include a command line interface for the GM (gamemaster) to create new games, manage players, run turns, and distribute turn results.
+
+## Status: vaporware
+
+None of that exists yet.
+Comey is currently vaporware, created by a programmer who specializes in vaporware and in wandering off to pursue shiny things.
+Expect a slow pace and late deliveries.
+
+What is actually here today:
+
+- a package that reports the version, which is `0.2.0-alpha`;
+- a constant error type;
+- a configuration package, ready for a command line that has not been written.
+
+## The plan
+
+All game data will be stored as flat files, either JSON or JSONL.
+There is no database.
+
+Each game keeps one folder per turn:
+
+```text
+games/{gameID}/{turnNo}/data
+games/{gameID}/{turnNo}/orders
+games/{gameID}/{turnNo}/reports
+```
+
+- Turn 0 is the setup and initialization turn.
+- The data in a turn's folder is the state at the start of that turn.
+- Reports are generated against that data, and orders execute against it.
+- The results of running Turn N are stored in Turn N+1's folder.
+
+## Building
+
+Comey needs Go 1.27.5 or later.
+
+```sh
+go build ./...
+go test ./...
+```
+
+There is nothing to run yet.
+
+## Configuration
+
+Settings will come from command line flags, environment variables with a `COMEY_` prefix, `.env` files, or a JSON config file, in that order of precedence.
+`COMEY_ENV` selects which `.env` files are loaded: `development` (the default), `test`, `production`, or `agent`.
+The `.env` files in the repository are checked in and never hold secrets; secrets go in the `.local` variants, which git ignores.
+
+## Contributing
+
+Coding agents should read [AGENTS.md](AGENTS.md).
+
+## License
+
+MIT.
+See [LICENSE](LICENSE).

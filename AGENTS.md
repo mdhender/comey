@@ -11,7 +11,7 @@ It includes a command line interface for the GM (gamemaster) to create new games
 
 This repository is at its very beginning: a root package that reports the version, and two internal helper packages.
 The CLI, the turn engine, and the data storage described below are not implemented yet.
-There is no README.
+`README.md` describes the project for people and states the current version; keep it in step when `version.go` is bumped.
 
 ## Data model
 
