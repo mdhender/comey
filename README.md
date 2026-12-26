@@ -15,7 +15,7 @@ What is actually here today:
 - a constant error type;
 - a configuration package;
 - a command line that can print its own version and nothing else;
-- a `genesis` command line that converts a Worldographer map into the world map.
+- a `genesis` command line that converts a Worldographer map into the world map, and exports a game's world map back to Worldographer.
 
 ## The plan
 
@@ -70,9 +70,24 @@ The Worldographer configuration maps Worldographer terrain names to the terrain 
     "Blank": "voids",
     "Classic/Flat Savanna": "plains",
     "*": "unknown"
+  },
+  "export": {
+    "plains": "Classic/Flat Savanna",
+    "voids": "Blank",
+    "unknown": "Classic/Mountains Lava"
   }
 }
 ```
+
+Genesis can also export a game's world map back to Worldographer, to check it there.
+It reads `games/{gameID}/data/world-map.json` and writes `games/{gameID}/reports/world-map.wxx`:
+
+```sh
+tmp/genesis export map --game tidepool --worldographer-configuration games/maps/worldographer.json
+```
+
+The `export` table of the configuration names the Worldographer terrain that draws each terrain of the world map.
+Each must convert back to the same terrain through the `terrain` table, so that converting the exported map gives back the world map.
 
 The behaviour is specified by the feature files in `features`, which `go test ./...` runs.
 

@@ -47,6 +47,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		Flags:     rootFlags,
 		Subcommands: []*ff.Command{
 			newConvertCommand(rootFlags),
+			newExportCommand(rootFlags, cfg),
 		},
 	}
 
@@ -111,6 +112,53 @@ func newConvertMapCommand(parent *ff.FlagSet) *ff.Command {
 			}
 			if err := genesis.ConvertMapFile(*input, *output, *configuration); err != nil {
 				return fmt.Errorf("convert map: %w", err)
+			}
+			return nil
+		},
+	}
+}
+
+// newExportCommand returns the command that groups the exports of game
+// data. The games are in cfg.GamesDir, which is set when the command line
+// is parsed.
+func newExportCommand(parent *ff.FlagSet, cfg *config.Config) *ff.Command {
+	flags := ff.NewFlagSet("export").SetParent(parent)
+	return &ff.Command{
+		Name:      "export",
+		Usage:     "genesis export <SUBCOMMAND> ...",
+		ShortHelp: "export game data for the gamemaster's tools",
+		Flags:     flags,
+		Subcommands: []*ff.Command{
+			newExportMapCommand(flags, cfg),
+		},
+	}
+}
+
+// newExportMapCommand returns the command that exports the world map of a
+// game as a Worldographer map in the game's reports folder.
+func newExportMapCommand(parent *ff.FlagSet, cfg *config.Config) *ff.Command {
+	flags := ff.NewFlagSet("map").SetParent(parent)
+	game := flags.StringLong("game", "", "ID of the game whose world map to export")
+	configuration := flags.StringLong("worldographer-configuration", "", "path of the Worldographer configuration (.json)")
+	return &ff.Command{
+		Name:      "map",
+		Usage:     "genesis export map --game <ID> --worldographer-configuration <PATH>",
+		ShortHelp: "export the world map of a game as a Worldographer map",
+		Flags:     flags,
+		Exec: func(ctx context.Context, args []string) error {
+			if len(args) != 0 {
+				return fmt.Errorf("export map: unexpected argument %q", args[0])
+			}
+			for _, required := range []struct{ name, value string }{
+				{"game", *game},
+				{"worldographer-configuration", *configuration},
+			} {
+				if required.value == "" {
+					return fmt.Errorf("export map: --%s is required", required.name)
+				}
+			}
+			if err := genesis.ExportGameMap(cfg.GamesDir, *game, *configuration); err != nil {
+				return fmt.Errorf("export map: %w", err)
 			}
 			return nil
 		},

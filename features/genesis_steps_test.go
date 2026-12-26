@@ -24,11 +24,23 @@ type genesisWorld struct {
 	// terrain is the terrain table of the Worldographer configuration.
 	terrain map[string]string
 
+	// export is the export table of the Worldographer configuration.
+	export map[string]string
+
 	// source is the Worldographer map that genesis will convert.
 	source *wxx.Map_t
 
-	// err is the result of the "When genesis converts the map" step. That
-	// step never fails itself, so that a Then step can state the outcome.
+	// worldMap is the world map that the Given steps of the export feature
+	// write to the game's data folder.
+	worldMap *worldMapFile
+
+	// before is the world map file as it was before the export, kept by
+	// the step that converts the exported map.
+	before []byte
+
+	// err is the result of the When step that converted or exported a
+	// map. Those steps never fail themselves, so that a Then step can
+	// state the outcome.
 	err error
 }
 
@@ -96,29 +108,36 @@ func (w *world) genesisConvertsTheMap() error {
 	if err := xmlio.WriteFile(w.worldographerMapPath(), w.genesis.source, xmlio.CurrentApp()); err != nil {
 		return err
 	}
-	cfg := genesis.WorldographerConfiguration{Terrain: w.genesis.terrain}
-	data, err := json.Marshal(cfg)
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(w.configurationPath(), data, 0o644); err != nil {
+	if err := w.writeConfiguration(); err != nil {
 		return err
 	}
 	w.genesis.err = genesis.ConvertMapFile(w.worldographerMapPath(), w.worldMapPath(), w.configurationPath())
 	return nil
 }
 
+// writeConfiguration writes the scenario's Worldographer configuration.
+func (w *world) writeConfiguration() error {
+	cfg := genesis.WorldographerConfiguration{Terrain: w.genesis.terrain, Export: w.genesis.export}
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(w.configurationPath(), data, 0o644)
+}
+
 // worldMapFile is the world map file as a gamemaster would read it. The
 // steps read the file itself, not through the engine, so that they check
 // the (x,y) that genesis wrote.
 type worldMapFile struct {
-	Columns int `json:"columns"`
-	Rows    int `json:"rows"`
-	Hexes   []struct {
-		X       int    `json:"x"`
-		Y       int    `json:"y"`
-		Terrain string `json:"terrain"`
-	} `json:"hexes"`
+	Columns int           `json:"columns"`
+	Rows    int           `json:"rows"`
+	Hexes   []worldMapHex `json:"hexes"`
+}
+
+type worldMapHex struct {
+	X       int    `json:"x"`
+	Y       int    `json:"y"`
+	Terrain string `json:"terrain"`
 }
 
 // theWorldMap reads the world map that genesis wrote.

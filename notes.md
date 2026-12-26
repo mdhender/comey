@@ -42,7 +42,7 @@ The conversion lives in one place, `internal/coords`.
 ### Worldographer coordinates: column and row
 
 Worldographer names a hex by its column and row, with row 0 at the top of the map.
-Only `genesis` sees these, when it converts the gamemaster's map.
+Only `genesis` sees these, when it converts the gamemaster's map and when it exports a game's world map back to Worldographer.
 A hex keeps its column as x, and its row is turned over to give y:
 
     x = column

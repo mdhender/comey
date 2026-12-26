@@ -36,9 +36,17 @@ const (
 	// ErrDuplicateHex is returned when a world map file holds a hex twice.
 	ErrDuplicateHex = cerrs.Error("duplicate hex")
 
+	// ErrMissingHex is returned when a world map to export lacks a hex.
+	ErrMissingHex = cerrs.Error("missing hex")
+
 	// ErrUnknownTerrain is returned when the configuration has no terrain
-	// for a Worldographer terrain.
+	// for a Worldographer terrain, or no Worldographer terrain for a
+	// terrain of the world map.
 	ErrUnknownTerrain = cerrs.Error("unknown terrain")
+
+	// ErrInconsistentTerrain is returned when the configuration exports a
+	// terrain as a Worldographer terrain that does not convert back to it.
+	ErrInconsistentTerrain = cerrs.Error("inconsistent terrain")
 )
 
 const (
@@ -53,13 +61,25 @@ const (
 	// AnyTerrain is the key in the configuration's terrain table that
 	// matches every Worldographer terrain the table does not name.
 	AnyTerrain = "*"
+
+	// WorldMapFile is the name of the world map in a game's data folder,
+	// and WorldographerMapFile the name of its export in the game's
+	// reports folder.
+	WorldMapFile         = "world-map.json"
+	WorldographerMapFile = "world-map.wxx"
 )
 
-// WorldographerConfiguration says how to convert a Worldographer map.
+// WorldographerConfiguration says how to convert a Worldographer map, and
+// how to export the world map back to one.
 type WorldographerConfiguration struct {
 	// Terrain maps the name of a Worldographer terrain to the terrain of
 	// the world map. The key AnyTerrain matches any terrain not named.
 	Terrain map[string]string `json:"terrain"`
+
+	// Export maps a terrain of the world map to the Worldographer terrain
+	// that draws it in an exported map. Terrain must convert each of them
+	// back to the same terrain.
+	Export map[string]string `json:"export,omitempty"`
 }
 
 // LoadWorldographerConfiguration reads the configuration from a JSON file.
@@ -82,6 +102,25 @@ func (c *WorldographerConfiguration) terrain(name string) (string, bool) {
 	}
 	terrain, ok := c.Terrain[AnyTerrain]
 	return terrain, ok
+}
+
+// worldographerTerrain returns the Worldographer terrain that draws a
+// terrain of the world map. It refuses one that would convert back to a
+// different terrain, so that converting an exported map gives back the
+// world map.
+func (c *WorldographerConfiguration) worldographerTerrain(terrain string) (string, error) {
+	name, ok := c.Export[terrain]
+	if !ok {
+		return "", fmt.Errorf("terrain %q is not in the configuration's export table: %w", terrain, ErrUnknownTerrain)
+	}
+	back, ok := c.terrain(name)
+	if !ok {
+		return "", fmt.Errorf("terrain %q exports as %q, which is not in the configuration: %w", terrain, name, ErrUnknownTerrain)
+	}
+	if back != terrain {
+		return "", fmt.Errorf("terrain %q exports as %q, which converts to %q: %w", terrain, name, back, ErrInconsistentTerrain)
+	}
+	return name, nil
 }
 
 // WorldMap is the world map. The engine names its hexes by their hexg.Hex;
@@ -239,4 +278,57 @@ func LoadWorldMap(path string) (*WorldMap, error) {
 		world.Hexes[h] = &Hex{Hex: h, Terrain: hex.Terrain}
 	}
 	return world, nil
+}
+
+// ExportMap exports the world map as a column-oriented Worldographer map of
+// the same size, drawing each hex with the Worldographer terrain the
+// configuration's export table gives its terrain. Every hex of the map must
+// be present. Converting the result with the same configuration gives back
+// the world map.
+func ExportMap(world *WorldMap, cfg *WorldographerConfiguration) (*wxx.Map_t, error) {
+	m, err := xmlio.NewMap(world.Grid.Columns(), world.Grid.Rows(), xmlio.WithHexOrientation(OrientationColumns))
+	if err != nil {
+		return nil, err
+	}
+	for _, column := range m.Tiles.Tiles {
+		for _, tile := range column {
+			// The tile's coordinates are the engine's, as in ConvertMap.
+			hex, ok := world.Hexes[tile.Coords]
+			if !ok {
+				return nil, fmt.Errorf("hex %s: %w", world.Grid.Coord(tile.Coords), ErrMissingHex)
+			}
+			name, err := cfg.worldographerTerrain(hex.Terrain)
+			if err != nil {
+				return nil, fmt.Errorf("hex %s: %w", world.Grid.Coord(tile.Coords), err)
+			}
+			tile.Terrain = m.TerrainMap.EnsureTerrain(name)
+		}
+	}
+	return m, nil
+}
+
+// ExportGameMap exports the world map of a game, WorldMapFile in the data
+// folder of gamesDir/game, as told by the configuration file. It writes the
+// Worldographer map to WorldographerMapFile in the game's reports folder,
+// creating the folder if need be and replacing the file if it exists.
+// Nothing is written unless the whole map exports.
+func ExportGameMap(gamesDir, game, configuration string) error {
+	cfg, err := LoadWorldographerConfiguration(configuration)
+	if err != nil {
+		return err
+	}
+	input := filepath.Join(gamesDir, game, "data", WorldMapFile)
+	world, err := LoadWorldMap(input)
+	if err != nil {
+		return err
+	}
+	m, err := ExportMap(world, cfg)
+	if err != nil {
+		return fmt.Errorf("%s: %w", input, err)
+	}
+	output := filepath.Join(gamesDir, game, "reports", WorldographerMapFile)
+	if err := os.MkdirAll(filepath.Dir(output), 0o755); err != nil {
+		return err
+	}
+	return xmlio.WriteFile(output, m, xmlio.CurrentApp())
 }

@@ -25,12 +25,17 @@ func TestRun(t *testing.T) {
 	// is too small.
 	writeMap(t, "map.wxx", genesis.MapColumns, genesis.MapRows)
 	writeMap(t, "small.wxx", 10, 10)
-	if err := os.WriteFile("worldographer.json", []byte(`{"terrain":{"Blank":"voids"}}`), 0o644); err != nil {
+	if err := os.WriteFile("worldographer.json", []byte(`{"terrain":{"Blank":"voids"},"export":{"voids":"Blank"}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	convert := func(input, output, configuration string) []string {
 		return []string{"convert", "map", "--input", input, "--output", output, "--worldographer-configuration", configuration}
+	}
+	// The convert map case writes the world map of the game "out", so the
+	// working directory stands in for the games folder.
+	export := func(game, configuration string) []string {
+		return []string{"export", "map", "--games-dir", ".", "--game", game, "--worldographer-configuration", configuration}
 	}
 	for _, tc := range []struct {
 		name       string
@@ -47,6 +52,11 @@ func TestRun(t *testing.T) {
 		{name: "no output", args: []string{"convert", "map", "--input", "map.wxx", "--worldographer-configuration", "worldographer.json"}, wantCode: 1, wantStderr: "--output is required"},
 		{name: "no configuration", args: []string{"convert", "map", "--input", "map.wxx", "--output", "x.json"}, wantCode: 1, wantStderr: "--worldographer-configuration is required"},
 		{name: "unexpected argument", args: append(convert("map.wxx", "x.json", "worldographer.json"), "extra"), wantCode: 1, wantStderr: "unexpected argument"},
+		{name: "export map", args: export("out", "worldographer.json"), wantOutput: "out/reports/world-map.wxx"},
+		{name: "missing game", args: export("nope", "worldographer.json"), wantCode: 1, wantStderr: "nope"},
+		{name: "export no game", args: []string{"export", "map", "--worldographer-configuration", "worldographer.json"}, wantCode: 1, wantStderr: "--game is required"},
+		{name: "export no configuration", args: []string{"export", "map", "--game", "out"}, wantCode: 1, wantStderr: "--worldographer-configuration is required"},
+		{name: "export without subcommand", args: []string{"export"}, wantCode: 2, wantStderr: "SUBCOMMAND"},
 		{name: "convert map help", args: []string{"convert", "map", "--help"}, wantStderr: "--worldographer-configuration"},
 		{name: "convert without subcommand", args: []string{"convert"}, wantCode: 2, wantStderr: "SUBCOMMAND"},
 		{name: "no subcommand", wantCode: 2, wantStderr: "SUBCOMMAND"},
@@ -67,7 +77,15 @@ func TestRun(t *testing.T) {
 			if !strings.Contains(got, tc.wantStderr) {
 				t.Errorf("stderr = %q, want it to contain %q", got, tc.wantStderr)
 			}
-			if tc.wantOutput != "" {
+			if strings.HasSuffix(tc.wantOutput, ".wxx") {
+				m, err := xmlio.ReadFile(filepath.FromSlash(tc.wantOutput))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if m.Tiles.TilesWide != genesis.MapColumns || m.Tiles.TilesHigh != genesis.MapRows {
+					t.Errorf("exported map is %d by %d, want %d by %d", m.Tiles.TilesWide, m.Tiles.TilesHigh, genesis.MapColumns, genesis.MapRows)
+				}
+			} else if tc.wantOutput != "" {
 				world, err := genesis.LoadWorldMap(filepath.FromSlash(tc.wantOutput))
 				if err != nil {
 					t.Fatal(err)
@@ -79,8 +97,8 @@ func TestRun(t *testing.T) {
 		})
 	}
 
-	// A failed conversion must not leave a world map behind.
-	for _, name := range []string{"small.json", "nope.json", "x.json"} {
+	// A failed conversion or export must not leave a file behind.
+	for _, name := range []string{"small.json", "nope.json", "x.json", "nope"} {
 		if _, err := os.Stat(name); err == nil {
 			t.Errorf("%s was written by a failed conversion", name)
 		}

@@ -58,4 +58,5 @@ func initializeScenario(sc *godog.ScenarioContext) {
 
 	registerCoordinateSteps(sc, w)
 	registerGenesisSteps(sc, w)
+	registerGenesisExportSteps(sc, w)
 }
