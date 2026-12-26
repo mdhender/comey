@@ -39,6 +39,7 @@ func TestFeatures(t *testing.T) {
 type world struct {
 	dir string
 
+	coords  coordsWorld
 	genesis genesisWorld
 }
 
@@ -55,5 +56,6 @@ func initializeScenario(sc *godog.ScenarioContext) {
 		return ctx, os.RemoveAll(w.dir)
 	})
 
+	registerCoordinateSteps(sc, w)
 	registerGenesisSteps(sc, w)
 }

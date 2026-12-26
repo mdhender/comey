@@ -40,9 +40,9 @@ func registerGenesisSteps(sc *godog.ScenarioContext, w *world) {
 	sc.When(`^genesis converts the map$`, w.genesisConvertsTheMap)
 	sc.Then(`^the world map is (\d+) columns wide and (\d+) rows high$`, w.theWorldMapIs)
 	sc.Then(`^the world map has (\d+) hexes$`, w.theWorldMapHasHexes)
-	sc.Then(`^every column from 0 to (\d+) and row from 0 to (\d+) has exactly one hex$`, w.everyColumnAndRowHasOneHex)
+	sc.Then(`^every x from 0 to (\d+) and y from 0 to (\d+) has exactly one hex$`, w.everyXAndYHasOneHex)
 	sc.Then(`^every hex of the world map is "([^"]*)"$`, w.everyHexIs)
-	sc.Then(`^the hex at column (\d+) row (\d+) is "([^"]*)"$`, w.theHexIs)
+	sc.Then(`^the hex at `+xy+` is "([^"]*)"$`, w.theHexIs)
 	sc.Then(`^genesis fails because a terrain is not in the configuration$`, w.genesisFailsWith(genesis.ErrUnknownTerrain))
 	sc.Then(`^genesis fails because the map is the wrong size$`, w.genesisFailsWith(genesis.ErrInvalidMapSize))
 	sc.Then(`^genesis fails because the map is not oriented by columns$`, w.genesisFailsWith(genesis.ErrInvalidOrientation))
@@ -108,12 +108,37 @@ func (w *world) genesisConvertsTheMap() error {
 	return nil
 }
 
+// worldMapFile is the world map file as a gamemaster would read it. The
+// steps read the file itself, not through the engine, so that they check
+// the (x,y) that genesis wrote.
+type worldMapFile struct {
+	Columns int `json:"columns"`
+	Rows    int `json:"rows"`
+	Hexes   []struct {
+		X       int    `json:"x"`
+		Y       int    `json:"y"`
+		Terrain string `json:"terrain"`
+	} `json:"hexes"`
+}
+
 // theWorldMap reads the world map that genesis wrote.
-func (w *world) theWorldMap() (*genesis.WorldMap, error) {
+func (w *world) theWorldMap() (*worldMapFile, error) {
 	if w.genesis.err != nil {
 		return nil, fmt.Errorf("genesis failed: %w", w.genesis.err)
 	}
-	return genesis.LoadWorldMap(w.worldMapPath())
+	data, err := os.ReadFile(w.worldMapPath())
+	if err != nil {
+		return nil, err
+	}
+	var m worldMapFile
+	if err := json.Unmarshal(data, &m, json.RejectUnknownMembers(true)); err != nil {
+		return nil, err
+	}
+	// The engine must be able to read it too.
+	if _, err := genesis.LoadWorldMap(w.worldMapPath()); err != nil {
+		return nil, err
+	}
+	return &m, nil
 }
 
 func (w *world) theWorldMapIs(columns, rows int) error {
@@ -138,27 +163,27 @@ func (w *world) theWorldMapHasHexes(want int) error {
 	return nil
 }
 
-func (w *world) everyColumnAndRowHasOneHex(lastColumn, lastRow int) error {
+func (w *world) everyXAndYHasOneHex(lastX, lastY int) error {
 	m, err := w.theWorldMap()
 	if err != nil {
 		return err
 	}
-	type place struct{ column, row int }
+	type place struct{ x, y int }
 	count := map[place]int{}
 	for _, hex := range m.Hexes {
-		count[place{hex.Column, hex.Row}]++
+		count[place{hex.X, hex.Y}]++
 	}
-	for column := range lastColumn + 1 {
-		for row := range lastRow + 1 {
-			p := place{column, row}
+	for x := range lastX + 1 {
+		for y := range lastY + 1 {
+			p := place{x, y}
 			if count[p] != 1 {
-				return fmt.Errorf("column %d row %d has %d hexes", column, row, count[p])
+				return fmt.Errorf("(%d,%d) has %d hexes", x, y, count[p])
 			}
 			delete(count, p)
 		}
 	}
 	if len(count) != 0 {
-		return fmt.Errorf("the world map has %d hexes outside those columns and rows", len(count))
+		return fmt.Errorf("the world map has %d hexes outside those x and y", len(count))
 	}
 	return nil
 }
@@ -170,26 +195,26 @@ func (w *world) everyHexIs(terrain string) error {
 	}
 	for _, hex := range m.Hexes {
 		if hex.Terrain != terrain {
-			return fmt.Errorf("the hex at column %d row %d is %q", hex.Column, hex.Row, hex.Terrain)
+			return fmt.Errorf("the hex at (%d,%d) is %q", hex.X, hex.Y, hex.Terrain)
 		}
 	}
 	return nil
 }
 
-func (w *world) theHexIs(column, row int, terrain string) error {
+func (w *world) theHexIs(x, y int, terrain string) error {
 	m, err := w.theWorldMap()
 	if err != nil {
 		return err
 	}
 	for _, hex := range m.Hexes {
-		if hex.Column == column && hex.Row == row {
+		if hex.X == x && hex.Y == y {
 			if hex.Terrain != terrain {
-				return fmt.Errorf("the hex at column %d row %d is %q", column, row, hex.Terrain)
+				return fmt.Errorf("the hex at (%d,%d) is %q", x, y, hex.Terrain)
 			}
 			return nil
 		}
 	}
-	return fmt.Errorf("the world map has no hex at column %d row %d", column, row)
+	return fmt.Errorf("the world map has no hex at (%d,%d)", x, y)
 }
 
 func (w *world) genesisFailsWith(want error) func() error {

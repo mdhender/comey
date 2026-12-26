@@ -72,10 +72,19 @@ Agents may commit directly to `main` and push, provided both of these hold:
   Step definitions live beside it in one `{feature}_steps_test.go` file per feature, and call the engine packages directly rather than the command line.
   The suite is strict: a step with no definition fails the run.
   A `When` step that may fail records its error in the world and returns nil, so that a `Then` step can state the expected outcome.
+- `internal/coords` owns hex coordinates.
+  People name a hex by its (x,y), a `coords.Coord`: (0,0) is the lower left corner of the map, x grows east and y grows north.
+  Orders, reports, and data files all use (x,y).
+  The engine names a hex by its `hexg.Hex`, the (q,r) coordinates of `github.com/maloquacious/hexg`, and does all hex arithmetic there.
+  Never do arithmetic on (x,y): the neighbours of a hex depend on whether its column is odd or even.
+  Convert only at the boundaries, with a `coords.Grid`: when reading orders and data files, and when writing reports and data files.
+  Step to a neighbour with `coords.Neighbor` and a `coords.Direction`, and test for the edge of the map with `Grid.Contains` or `Grid.ContainsHex`.
+  The (q,r) frame is the one `wxx` gives a column-oriented map (odd-q, rows numbered from the top), so `genesis` takes `Tile_t.Coords` as it is.
 - `cmd/genesis` is the command line that sets up new games, built the same way as `cmd/comey`.
   Its only command so far is `genesis convert map --input <map.wxx> --output <world-map.json> --worldographer-configuration <worldographer.json>`.
 - `internal/genesis` holds what `cmd/genesis` does.
-  `ConvertMapFile` reads a Worldographer map with `github.com/maloquacious/wxx` (`xmlio.ReadFile`) and writes the world map as JSON, one hex per line.
+  `ConvertMapFile` reads a Worldographer map with `github.com/maloquacious/wxx` (`xmlio.ReadFile`) and writes the world map as JSON, one hex per line, each named by its (x,y) and sorted by x and then y.
+  In memory the world map is keyed by `hexg.Hex`.
   The Worldographer map must be 100 columns by 100 rows and oriented by columns.
   The Worldographer configuration is a JSON file whose `terrain` object maps Worldographer terrain names to world map terrain; the key `*` matches any terrain not named, and without it an unnamed terrain is an error.
   Nothing is written unless the whole map converts.
@@ -113,4 +122,8 @@ Agents may commit directly to `main` and push, provided both of these hold:
   The `agent` environment (`COMEY_ENV=agent`) is reserved for coding agents.
   Agents are allowed to read and write `.env.agent`, and to read and write secrets in `.env.agent.local`.
 - Tests live in the external test package (`package cerrs_test`).
+- `notes.md` holds the designer's notes on the game for people.
+  The feature files are authoritative; keep the notes in step with them when a rule changes.
+- Feature files speak in the game's terms, so they name hexes by (x,y).
+  Step definitions for a data file read the file itself rather than loading it through the engine, so that they check what was written.
 - `.gitignore` excludes `.claude/`, `.codex/`, `.cursor/`, `tmp/`, and `go.work`; anything put there stays local.

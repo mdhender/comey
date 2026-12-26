@@ -12,10 +12,12 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/maloquacious/hexg"
 	"github.com/maloquacious/wxx"
 	"github.com/maloquacious/wxx/xmlio"
 
 	"github.com/mdhender/comey/internal/cerrs"
+	"github.com/mdhender/comey/internal/coords"
 )
 
 const (
@@ -26,6 +28,13 @@ const (
 	// ErrInvalidOrientation is returned when the Worldographer map is not
 	// oriented by columns.
 	ErrInvalidOrientation = cerrs.Error("invalid map orientation")
+
+	// ErrHexOffMap is returned when a world map file holds a hex that is
+	// not on the map.
+	ErrHexOffMap = cerrs.Error("hex is off the map")
+
+	// ErrDuplicateHex is returned when a world map file holds a hex twice.
+	ErrDuplicateHex = cerrs.Error("duplicate hex")
 
 	// ErrUnknownTerrain is returned when the configuration has no terrain
 	// for a Worldographer terrain.
@@ -75,22 +84,36 @@ func (c *WorldographerConfiguration) terrain(name string) (string, bool) {
 	return terrain, ok
 }
 
-// WorldMap is the world map: a grid of hexes, Columns wide and Rows high.
+// WorldMap is the world map. The engine names its hexes by their hexg.Hex;
+// Grid converts those to and from the (x,y) of orders, reports, and files.
 type WorldMap struct {
-	Columns int   `json:"columns"`
-	Rows    int   `json:"rows"`
-	Hexes   []Hex `json:"hexes"`
+	Grid  coords.Grid
+	Hexes map[hexg.Hex]*Hex
 }
 
-// Hex is one hex of the world map. Columns and rows are numbered from 0.
+// Hex is one hex of the world map.
 type Hex struct {
-	Column  int    `json:"column"`
-	Row     int    `json:"row"`
+	Hex     hexg.Hex
+	Terrain string
+}
+
+// worldMapFile is the world map as it is stored: the hexes are named by
+// their (x,y) and sorted by x and then y.
+type worldMapFile struct {
+	Columns int       `json:"columns"`
+	Rows    int       `json:"rows"`
+	Hexes   []hexFile `json:"hexes"`
+}
+
+type hexFile struct {
+	coords.Coord
 	Terrain string `json:"terrain"`
 }
 
 // ConvertMap converts a Worldographer map into the world map. The map must
-// be oriented by columns and be MapColumns wide and MapRows high.
+// be oriented by columns and be MapColumns wide and MapRows high. The
+// messages of its errors name hexes by Worldographer's column and row,
+// because the gamemaster fixes them in Worldographer.
 func ConvertMap(m *wxx.Map_t, cfg *WorldographerConfiguration) (*WorldMap, error) {
 	if m.HexOrientation != OrientationColumns {
 		return nil, fmt.Errorf("orientation %q, want %q: %w", m.HexOrientation, OrientationColumns, ErrInvalidOrientation)
@@ -110,7 +133,11 @@ func ConvertMap(m *wxx.Map_t, cfg *WorldographerConfiguration) (*WorldMap, error
 		}
 	}
 
-	world := &WorldMap{Columns: MapColumns, Rows: MapRows, Hexes: make([]Hex, 0, MapColumns*MapRows)}
+	grid, err := coords.NewGrid(MapColumns, MapRows)
+	if err != nil {
+		return nil, err
+	}
+	world := &WorldMap{Grid: grid, Hexes: make(map[hexg.Hex]*Hex, MapColumns*MapRows)}
 	for column := range MapColumns {
 		for row := range MapRows {
 			tile := m.Tiles.Tiles[column][row]
@@ -124,7 +151,9 @@ func ConvertMap(m *wxx.Map_t, cfg *WorldographerConfiguration) (*WorldMap, error
 				return nil, fmt.Errorf("column %d row %d: terrain %q is not in the configuration: %w",
 					column, row, name, ErrUnknownTerrain)
 			}
-			world.Hexes = append(world.Hexes, Hex{Column: column, Row: row, Terrain: terrain})
+			// The tile's coordinates are the engine's: wxx derives them
+			// from the tile's column and row in the odd-q layout.
+			world.Hexes[tile.Coords] = &Hex{Hex: tile.Coords, Terrain: terrain}
 		}
 	}
 	return world, nil
@@ -161,14 +190,23 @@ func ConvertMapFile(input, output, configuration string) error {
 // keeps the file readable and its diffs small.
 func (w *WorldMap) encode() ([]byte, error) {
 	var buf bytes.Buffer
-	fmt.Fprintf(&buf, "{\"columns\":%d,\"rows\":%d,\"hexes\":[", w.Columns, w.Rows)
-	for i, hex := range w.Hexes {
-		if i != 0 {
-			buf.WriteByte(',')
-		}
-		buf.WriteByte('\n')
-		if err := json.MarshalWrite(&buf, hex); err != nil {
-			return nil, err
+	fmt.Fprintf(&buf, "{\"columns\":%d,\"rows\":%d,\"hexes\":[", w.Grid.Columns(), w.Grid.Rows())
+	first := true
+	for x := range w.Grid.Columns() {
+		for y := range w.Grid.Rows() {
+			c := coords.Coord{X: x, Y: y}
+			hex, ok := w.Hexes[w.Grid.Hex(c)]
+			if !ok {
+				continue
+			}
+			if !first {
+				buf.WriteByte(',')
+			}
+			first = false
+			buf.WriteByte('\n')
+			if err := json.MarshalWrite(&buf, hexFile{Coord: c, Terrain: hex.Terrain}); err != nil {
+				return nil, err
+			}
 		}
 	}
 	buf.WriteString("\n]}\n")
@@ -181,9 +219,24 @@ func LoadWorldMap(path string) (*WorldMap, error) {
 	if err != nil {
 		return nil, err
 	}
-	var w WorldMap
-	if err := json.Unmarshal(data, &w); err != nil {
+	var file worldMapFile
+	if err := json.Unmarshal(data, &file); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	return &w, nil
+	grid, err := coords.NewGrid(file.Columns, file.Rows)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	world := &WorldMap{Grid: grid, Hexes: make(map[hexg.Hex]*Hex, len(file.Hexes))}
+	for _, hex := range file.Hexes {
+		if !grid.Contains(hex.Coord) {
+			return nil, fmt.Errorf("%s: hex %s: %w", path, hex.Coord, ErrHexOffMap)
+		}
+		h := grid.Hex(hex.Coord)
+		if _, ok := world.Hexes[h]; ok {
+			return nil, fmt.Errorf("%s: hex %s: %w", path, hex.Coord, ErrDuplicateHex)
+		}
+		world.Hexes[h] = &Hex{Hex: h, Terrain: hex.Terrain}
+	}
+	return world, nil
 }
