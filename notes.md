@@ -63,6 +63,8 @@ Every hex has a terrain and status.
 ### Descriptions
 
 This section is not normative - it contains notes for the map designer.
+The names in bold are the terrains of the game, which are always plural.
+The other names, such as grassland, are singular: they are not terrains of the game, only kinds of land the designer can draw to make the input map look more interesting.
 
 * grassland:
 * **forested hills**:
@@ -76,7 +78,7 @@ This section is not normative - it contains notes for the map designer.
   It sits ecologically between forests and deserts or treeless grasslands.
   (Wikipedia)
 * **seas**:
-* **wasteland**:
+* **wastelands**:
 * woodland:
 * **voids**:
   Impenetrable, unpassable, unknowable hexes.

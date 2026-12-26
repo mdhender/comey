@@ -122,6 +122,7 @@ Agents may commit directly to `main` and push, provided both of these hold:
   The `agent` environment (`COMEY_ENV=agent`) is reserved for coding agents.
   Agents are allowed to read and write `.env.agent`, and to read and write secrets in `.env.agent.local`.
 - Tests live in the external test package (`package cerrs_test`).
+- The terrains of the game are always named in the plural: forested hills, forests, hills, lakes, mountains, plains, seas, wastelands, and voids.
 - `notes.md` holds the designer's notes on the game for people.
   The feature files are authoritative; keep the notes in step with them when a rule changes.
 - Feature files speak in the game's terms, so they name hexes by (x,y).
