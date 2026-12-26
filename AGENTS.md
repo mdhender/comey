@@ -9,7 +9,7 @@ It includes a command line interface for the GM (gamemaster) to create new games
 
 ## Status
 
-This repository is at its very beginning: a root package that reports the version, and one internal helper package.
+This repository is at its very beginning: a root package that reports the version, and two internal helper packages.
 The CLI, the turn engine, and the data storage described below are not implemented yet.
 There is no README.
 
@@ -63,6 +63,14 @@ Agents may commit directly to `main` and push, provided both of these hold:
   ```
 
   They work with `errors.Is` through `%w` wrapping.
+- `internal/config` holds the application settings in `config.Config` and wires them to `github.com/peterbourgon/ff/v4`.
+  It is ready for the command line utilities, which do not exist yet.
+  A command calls `config.Load()`, then `cfg.Register(fs)` on its `ff.FlagSet`, then parses with `config.Options()...`.
+  The precedence is flag, process environment, `.env` files, JSON config file (`--config`), default.
+  `config.Load` reads the `.env` files with `github.com/maloquacious/dotenv`; `COMEY_ENV` selects which ones and defaults to `development`.
+  Environment variables are the flag name with a `COMEY_` prefix (`--games-dir` is `COMEY_GAMES_DIR`), and config file keys are the flag names.
+  To add a setting, add a field to `Config`, a default in `Default`, and a flag in `Register`.
+  The tests change the process environment, so they must not use `t.Parallel`.
 
 ## Conventions
 
