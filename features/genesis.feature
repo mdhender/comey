@@ -9,7 +9,7 @@ Feature: Genesis converts a Worldographer map into the world map
   Background:
     Given a Worldographer configuration with the terrain:
       | Worldographer        | world map |
-      | Blank                | void      |
+      | Blank                | voids     |
       | Classic/Flat Savanna | plains    |
       | Classic/Water Ocean  | seas      |
       | Classic/Water Sea    | lakes     |
@@ -30,7 +30,7 @@ Feature: Genesis converts a Worldographer map into the world map
     When genesis converts the map
     Then the hex at (0,99) is "seas"
     And the hex at (99,0) is "lakes"
-    And the hex at (3,92) is "void"
+    And the hex at (3,92) is "voids"
     And the hex at (0,0) is "plains"
     And the hex at (3,7) is "plains"
     And the hex at (7,3) is "plains"
@@ -42,7 +42,7 @@ Feature: Genesis converts a Worldographer map into the world map
     When genesis converts the map
     Then the hex at (10,79) is "seas"
     And the hex at (11,79) is "lakes"
-    And the hex at (12,79) is "void"
+    And the hex at (12,79) is "voids"
     And the hex at (13,79) is "plains"
 
   Scenario: A terrain the configuration does not name takes the terrain of "*"

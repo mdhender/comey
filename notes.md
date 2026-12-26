@@ -78,7 +78,7 @@ This section is not normative - it contains notes for the map designer.
 * **seas**:
 * **wasteland**:
 * woodland:
-* **void**:
+* **voids**:
   Impenetrable, unpassable, unknowable hexes.
 
 ## Races
@@ -89,15 +89,15 @@ This section is not normative - it contains notes for the map designer.
 | ----------- | -------------- | --------------- | -------------- |
 | Human       | plains         | wastelands      | mountains      |
 | Elven       | forests        | forested hills  | wastelands     |
-| Dwarven     | mountains      | hills           | forest         |
-| Orcish      | hills          | mountains       | forest         |
+| Dwarven     | mountains      | hills           | forests        |
+| Orcish      | hills          | mountains       | forests        |
 | Kobold      | wastelands     | mountains       | plains         |
 | Halfling    | forested hills | forests         | mountains      |
 | Centaur     | plains         | wastelands      | mountains      |
 | Drow        | forests        | forested hills  | hills          |
 | Dryad       | forested hills | forests         | wastelands     |
 | Minotaur    | wastelands     | plains          | forested hills |
-| Ogre        | hills          | mountains       | forest         |
+| Ogre        | hills          | mountains       | forests        |
 | Rock Troll  | mountains      | hills           | plains         |
 
 Racial Terrain Bonuses: +20%, +10%, +5%, 0%, -5%, -10%.

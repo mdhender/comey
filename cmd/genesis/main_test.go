@@ -25,7 +25,7 @@ func TestRun(t *testing.T) {
 	// is too small.
 	writeMap(t, "map.wxx", genesis.MapColumns, genesis.MapRows)
 	writeMap(t, "small.wxx", 10, 10)
-	if err := os.WriteFile("worldographer.json", []byte(`{"terrain":{"Blank":"void"}}`), 0o644); err != nil {
+	if err := os.WriteFile("worldographer.json", []byte(`{"terrain":{"Blank":"voids"}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

@@ -67,7 +67,7 @@ The Worldographer configuration maps Worldographer terrain names to the terrain 
 ```json
 {
   "terrain": {
-    "Blank": "void",
+    "Blank": "voids",
     "Classic/Flat Savanna": "plains",
     "*": "unknown"
   }
