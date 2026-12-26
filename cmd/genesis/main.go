@@ -47,6 +47,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		Flags:     rootFlags,
 		Subcommands: []*ff.Command{
 			newConvertCommand(rootFlags),
+			newCreateCommand(rootFlags),
 			newExportCommand(rootFlags, cfg),
 		},
 	}
@@ -112,6 +113,50 @@ func newConvertMapCommand(parent *ff.FlagSet) *ff.Command {
 			}
 			if err := genesis.ConvertMapFile(*input, *output, *configuration); err != nil {
 				return fmt.Errorf("convert map: %w", err)
+			}
+			return nil
+		},
+	}
+}
+
+func newCreateCommand(parent *ff.FlagSet) *ff.Command {
+	flags := ff.NewFlagSet("create").SetParent(parent)
+	return &ff.Command{
+		Name:      "create",
+		Usage:     "genesis create <SUBCOMMAND> ...",
+		ShortHelp: "create files for the game designer",
+		Flags:     flags,
+		Subcommands: []*ff.Command{
+			newCreateMapCommand(flags),
+		},
+	}
+}
+
+func newCreateMapCommand(parent *ff.FlagSet) *ff.Command {
+	flags := ff.NewFlagSet("map").SetParent(parent)
+	regions := flags.StringLong("regions", "", "path of the regions file (.json)")
+	configuration := flags.StringLong("worldographer-configuration", "", "path of the Worldographer configuration (.json)")
+	output := flags.StringLong("output", "", "path of the Worldographer map (.wxx) to write")
+	return &ff.Command{
+		Name:      "map",
+		Usage:     "genesis create map --regions <PATH> --worldographer-configuration <PATH> --output <PATH>",
+		ShortHelp: "create a Worldographer map from each region's dominant terrain",
+		Flags:     flags,
+		Exec: func(ctx context.Context, args []string) error {
+			if len(args) != 0 {
+				return fmt.Errorf("create map: unexpected argument %q", args[0])
+			}
+			for _, required := range []struct{ name, value string }{
+				{"regions", *regions},
+				{"worldographer-configuration", *configuration},
+				{"output", *output},
+			} {
+				if required.value == "" {
+					return fmt.Errorf("create map: --%s is required", required.name)
+				}
+			}
+			if err := genesis.CreateMapFile(*regions, *output, *configuration); err != nil {
+				return fmt.Errorf("create map: %w", err)
 			}
 			return nil
 		},

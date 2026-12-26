@@ -15,7 +15,7 @@ What is actually here today:
 - a constant error type;
 - a configuration package;
 - a command line that can print its own version and nothing else;
-- a `genesis` command line that converts a Worldographer map into the world map, and exports a game's world map back to Worldographer.
+- a `genesis` command line that creates Worldographer maps from regions and converts between Worldographer and the game's world map.
 
 ## The plan
 
@@ -52,10 +52,23 @@ tmp/comey version           # the short version
 tmp/comey version --full    # with the build metadata
 ```
 
-Genesis converts a 100 by 100, column-oriented Worldographer map into the world map:
+To create a starting map for the designer, build Genesis and run:
 
 ```sh
 go build -o tmp/genesis ./cmd/genesis
+tmp/genesis create map \
+    --regions games/tidepool/data/regions.json \
+    --worldographer-configuration games/tidepool/data/worldographer.json \
+    --output games/tidepool/reports/tidepool.wxx
+```
+
+Genesis fills each region with its `dominant-terrain` using the configuration's `export` table.
+The regions must cover the 100 by 100 map exactly once, including both `bounds.min` and `bounds.max` in each region.
+Open the result in Worldographer and save edits under a different name if you plan to rerun the command.
+
+Genesis converts a 100 by 100, column-oriented Worldographer map into the world map:
+
+```sh
 tmp/genesis convert map \
     --input games/maps/comey-flat-savanna.wxx \
     --output games/tidepool/data/world-map.json \

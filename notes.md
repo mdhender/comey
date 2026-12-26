@@ -42,7 +42,7 @@ The conversion lives in one place, `internal/coords`.
 ### Worldographer coordinates: column and row
 
 Worldographer names a hex by its column and row, with row 0 at the top of the map.
-Only `genesis` sees these, when it converts the gamemaster's map and when it exports a game's world map back to Worldographer.
+Only `genesis` sees these, when it reads or writes Worldographer maps.
 A hex keeps its column as x, and its row is turned over to give y:
 
     x = column
@@ -90,6 +90,9 @@ The grid uses the lower-left hex of each 10×10 region along with the name of th
 Read x from the column and y from the row.
 
 For example, The Great Plains spans (20, 90) through (29, 99).
+When the designer creates a starting map with `genesis create map`, every hex in those bounds takes the region's dominant terrain.
+In Worldographer, The Great Plains fills columns 20 through 29 and rows 0 through 9.
+`features/genesis_create.feature` is the specification.
 
 | y/x | 00                  | 10                   | 20                | 30                   | 40                        | 50                  | 60             | 70                            | 80                    | 90                  |
 |---- |---------------------|----------------------|-------------------|----------------------|---------------------------|---------------------|----------------|-------------------------------|-----------------------|---------------------|

@@ -29,6 +29,11 @@ func TestRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	regions := `{"regions":[{"bounds":{"min":{"x":0,"y":0},"max":{"x":99,"y":99}},"dominant-terrain":"voids"}]}`
+	if err := os.WriteFile("regions.json", []byte(regions), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
 	convert := func(input, output, configuration string) []string {
 		return []string{"convert", "map", "--input", input, "--output", output, "--worldographer-configuration", configuration}
 	}
@@ -44,6 +49,7 @@ func TestRun(t *testing.T) {
 		wantStderr string // a substring; empty means stderr must be empty
 		wantOutput string // a file that must exist afterwards
 	}{
+		{name: "create map", args: []string{"create", "map", "--regions", "regions.json", "--worldographer-configuration", "worldographer.json", "--output", "design/map.wxx"}, wantOutput: "design/map.wxx"},
 		{name: "convert map", args: convert("map.wxx", "out/data/world-map.json", "worldographer.json"), wantOutput: "out/data/world-map.json"},
 		{name: "wrong size", args: convert("small.wxx", "small.json", "worldographer.json"), wantCode: 1, wantStderr: "invalid map size"},
 		{name: "missing map", args: convert("nope.wxx", "nope.json", "worldographer.json"), wantCode: 1, wantStderr: "nope.wxx"},

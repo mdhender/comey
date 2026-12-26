@@ -323,12 +323,77 @@ func ExportGameMap(gamesDir, game, output, configuration string) error {
 	if err != nil {
 		return err
 	}
+	if output == "" {
+		output = filepath.Join(gamesDir, game, "reports", WorldographerMapFile)
+	}
+	return world.writeWorldographer(input, output, cfg)
+}
+
+// CreateMapFile draws each region's dominant terrain across its inclusive
+// (x,y) bounds and writes the result as a Worldographer map.
+func CreateMapFile(regions, output, configuration string) error {
+	cfg, err := LoadWorldographerConfiguration(configuration)
+	if err != nil {
+		return err
+	}
+	data, err := os.ReadFile(regions)
+	if err != nil {
+		return err
+	}
+	// Distinguish a missing coordinate from a legitimate zero.
+	type corner struct {
+		X *int `json:"x"`
+		Y *int `json:"y"`
+	}
+	var file struct {
+		Regions []struct {
+			Name   string `json:"name"`
+			Bounds struct {
+				Min corner `json:"min"`
+				Max corner `json:"max"`
+			} `json:"bounds"`
+			Terrain string `json:"dominant-terrain"`
+		} `json:"regions"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil {
+		return fmt.Errorf("%s: %w", regions, err)
+	}
+	grid, err := coords.NewGrid(MapColumns, MapRows)
+	if err != nil {
+		return err
+	}
+	world := &WorldMap{Grid: grid, Hexes: make(map[hexg.Hex]*Hex, MapColumns*MapRows)}
+	for _, region := range file.Regions {
+		lo, hi := region.Bounds.Min, region.Bounds.Max
+		if lo.X == nil || lo.Y == nil || hi.X == nil || hi.Y == nil {
+			return fmt.Errorf("%s: region %q: incomplete bounds", regions, region.Name)
+		}
+		from := coords.Coord{X: *lo.X, Y: *lo.Y}
+		to := coords.Coord{X: *hi.X, Y: *hi.Y}
+		if !grid.Contains(from) || !grid.Contains(to) {
+			return fmt.Errorf("%s: region %q: %s to %s: %w", regions, region.Name, from, to, ErrHexOffMap)
+		}
+		if from.X > to.X || from.Y > to.Y {
+			return fmt.Errorf("%s: region %q: reversed bounds %s to %s", regions, region.Name, from, to)
+		}
+		for x := from.X; x <= to.X; x++ {
+			for y := from.Y; y <= to.Y; y++ {
+				c := coords.Coord{X: x, Y: y}
+				h := grid.Hex(c)
+				if _, ok := world.Hexes[h]; ok {
+					return fmt.Errorf("%s: region %q: hex %s: %w", regions, region.Name, c, ErrDuplicateHex)
+				}
+				world.Hexes[h] = &Hex{Hex: h, Terrain: region.Terrain}
+			}
+		}
+	}
+	return world.writeWorldographer(regions, output, cfg)
+}
+
+func (world *WorldMap) writeWorldographer(input, output string, cfg *WorldographerConfiguration) error {
 	m, err := ExportMap(world, cfg)
 	if err != nil {
 		return fmt.Errorf("%s: %w", input, err)
-	}
-	if output == "" {
-		output = filepath.Join(gamesDir, game, "reports", WorldographerMapFile)
 	}
 	if err := os.MkdirAll(filepath.Dir(output), 0o755); err != nil {
 		return err
