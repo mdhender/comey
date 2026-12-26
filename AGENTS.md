@@ -82,5 +82,9 @@ Agents may commit directly to `main` and push, provided both of these hold:
   // SPDX-License-Identifier: MIT
   ```
 
+- The environment files `.env` and `.env.{development,test,production,agent}` are checked in and must never hold secrets.
+  Secrets go in `.env.local` or `.env.{env}.local`, which git ignores.
+  The `agent` environment (`COMEY_ENV=agent`) is reserved for coding agents.
+  Agents are allowed to read and write `.env.agent`, and to read and write secrets in `.env.agent.local`.
 - Tests live in the external test package (`package cerrs_test`).
 - `.gitignore` excludes `.claude/`, `.codex/`, `.cursor/`, `tmp/`, and `go.work`; anything put there stays local.
