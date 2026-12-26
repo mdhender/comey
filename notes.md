@@ -83,7 +83,43 @@ The other names, such as grassland, are singular: they are not terrains of the g
 * **voids**:
   Impenetrable, unpassable, unknowable hexes.
 
+## Regions
+
+The map is divided into 100 regions.
+The grid uses the lower-left hex of each 10×10 region along with the name of the region.
+Read x from the column and y from the row.
+
+For example, The Great Plains spans (20, 90) through (29, 99).
+
+| y/x | 00                  | 10                   | 20                | 30                   | 40                        | 50                  | 60             | 70                            | 80                    | 90                  |
+|---- |---------------------|----------------------|-------------------|----------------------|---------------------------|---------------------|----------------|-------------------------------|-----------------------|---------------------|
+|  90 | Chasm of the Undead       | Valley of the Damned | The Great Plains  | The Forgotten Wastes | The Great Northern Forest | The Forbidden Land  | Northern Peaks | Northern Plains of the Farmer | Northern Highreaches  | The Great Abyss     |
+|  80 | The Sacred Woods          | The High Lands of Balgor | Northern Ironrock Mountains  | The Land of the Slayer | The Dragon's Eye | Land of the Fenrith  | Whispering Dale | The Borderlands | Balziboah Savannah  | Valley of the Kings     |
+|  70 | Oakendale Valley          | The Badlands | Ironrock Mountains | Eastern Lake Esgaroth | Hills of Malakai | Grimdale Downs | Sanganoori Wastes  | Lowlands of the Bachurai | Woodlands of Greenholm | Deadrock Flatlands     |
+|  60 | Valley of the Ancients    | Kaliharai Steppes | Lowlands of Crete  | Riverrun Forests | Malakai's Triumph | Mountains of the Moon  | Reaper's Dale | Kyocerian Ridge | Vale of the Lost River  | Howling Valley     |
+|  50 | The Great Western Forest    | Northern Redrun Downs | Grasslands of Angar  | Eastern Angar | The Devil's Eye | The Devil's Horn | Goldenmist Vale  | The Elder Forest | Warrior Plains | Highpeak Range     |
+|  40 | The Great Divide    | Redrun Downs | Down's Edge  | Barrens of Mount Crimson | The Mouth of Hell | The Devil's Fang  | Northern Karigar | Gorganzola Highlands | Kaliharai Lakelands  | Lowlands of Logal     |
+|  30 | Forest of Eiderdale | Dale of Mystics | Highridge Peaks  | Land of the Dragonmen | Hills of Baligor | The Wilderness  | Land of the Karigar | Battleground Valley | Riverlands of the Haruchai  | The Great Salt Flats     |
+|  20 | Ravenhead Peaks | Northern Plains of Skar  | Valley of the Blue Lakes | Silverdale Forestlands  | Hills of Marne the Mighty | High Rock Mountains  | The Sacred Sea | Barrenrock Downs | The Creeping Desert  | Wastelands of Khar     |
+|  10 | Western Plains of Skar | Plains of Skar | Land of the Faruchai | Silverdale | Sea of Grass | Vale of Lake Galurath | Valley of Uleanean  | The Golden Savannah | Razorteeth Mountains | Southern Wastelands of Khar     |
+|  00 | Death's Gorge | Southern Plains of Skar | Valley of the Giants  | Darkmoor Ridges | Eastern Darkmoor | The Great Barrens  | Gareck's Desolation | Hills of Belcanun the Bold | Valley of the Four Winds  | The Black Lagoon     |
+
 ## Races
+
+### Regions
+
+| y / x |      00      |    10     |      20      |     30     |    40     |      50      |     60     |      70      |      80      |     90     |
+|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
+| 90    |              |           | 01 Humans    |            | 02 Elves  |              | 03 Dwarves |              |              |            |
+| 80    |              | 04 Orcs   |              | 05 Kobolds |           | 06 Halflings |            | 07 Humans    |              |            |
+| 70    | 08 Elves     |           | 09 Dwarves   |            | 10 Orcs   |              | 11 Kobolds |              | 12 Halflings |            |
+| 60    |              | 13 Humans |              | 14 Elves   |           | 15 Dwarves   |            | 16 Orcs      |              | 17 Kobolds |
+| 50    | 18 Halflings |           | 19 Humans    |            |           |              | 20 Elves   |              | 21 Dwarves   |            |
+| 40    |              | 22 Orcs   |              | 23 Kobolds |           |              |            | 24 Halflings |              | 25 Humans  |
+| 30    | 26 Elves     |           | 27 Dwarves   |            | 28 Orcs   |              | 29 Kobolds |              | 30 Halflings |            |
+| 20    |              | 31 Humans |              | 32 Elves   |           | 33 Dwarves   |            | 34 Orcs      |              | 35 Kobolds |
+| 10    |              |           | 36 Halflings |            | 37 Humans |              | 38 Elves   |              | 39 Dwarves   |            |
+| 00    |              |           |              | 40 Orcs    |           | 41 Kobolds   |            | 42 Halflings |              |            |
 
 ### Terrain Preferences
 
