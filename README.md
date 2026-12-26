@@ -11,7 +11,7 @@ Expect a slow pace and late deliveries.
 
 What is actually here today:
 
-- a package that reports the version, which is `0.2.0-alpha`;
+- a package that reports the version;
 - a constant error type;
 - a configuration package, ready for a command line that has not been written.
 
