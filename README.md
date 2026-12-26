@@ -13,7 +13,8 @@ What is actually here today:
 
 - a package that reports the version;
 - a constant error type;
-- a configuration package, ready for a command line that has not been written.
+- a configuration package;
+- a command line that can print its own version and nothing else.
 
 ## The plan
 
@@ -42,7 +43,13 @@ go build ./...
 go test ./...
 ```
 
-There is nothing to run yet.
+The only thing to run is the version command:
+
+```sh
+go build -o tmp/comey ./cmd/comey
+tmp/comey version           # the short version
+tmp/comey version --full    # with the build metadata
+```
 
 ## Configuration
 

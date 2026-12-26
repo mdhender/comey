@@ -9,8 +9,8 @@ It includes a command line interface for the GM (gamemaster) to create new games
 
 ## Status
 
-This repository is at its very beginning: a root package that reports the version, and two internal helper packages.
-The CLI, the turn engine, and the data storage described below are not implemented yet.
+This repository is at its very beginning: a root package that reports the version, two internal helper packages, and a command line with only a `version` command.
+The rest of the CLI, the turn engine, and the data storage described below are not implemented yet.
 `README.md` describes the project for people.
 
 ## Data model
@@ -35,6 +35,7 @@ go build ./...
 go vet ./...
 go test ./...
 go test ./internal/cerrs -run TestError    # a single test
+go build -o tmp/comey ./cmd/comey          # tmp/ is ignored by git
 ```
 
 Go 1.27.5 (see `go.mod`).
@@ -55,6 +56,13 @@ Agents may commit directly to `main` and push, provided both of these hold:
 - Module `github.com/mdhender/comey`; the root package is `comey`.
 - `version.go` holds the version as a `github.com/maloquacious/semver` `Version` value, exposed through `comey.Version()`.
   Bump the version there.
+  The build metadata is `semver.Commit()`, the short commit hash that `go build` stamps into the binary.
+  It is empty under `go run` and `go test`, which do not stamp, so the full version then equals the short one.
+- `cmd/comey` is the gamemaster's command line, built on `ff.Command`.
+  `run` in `main.go` takes the arguments and the two writers and returns the exit code, which is how the tests drive it.
+  Application output, such as the version, goes to stdout.
+  Logging goes to stderr through `log/slog`; do not print diagnostics with `fmt`.
+  A subcommand's flag set is created with `SetParent` on the root flag set, so it inherits the settings from `internal/config`.
 - `internal/cerrs` defines `cerrs.Error`, a string type implementing `error`.
   Declare sentinel errors as constants of this type rather than with `errors.New`:
 
