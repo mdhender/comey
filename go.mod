@@ -20,5 +20,5 @@ require (
 	github.com/hashicorp/golang-lru v0.5.4 // indirect
 	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/spf13/pflag v1.0.10 // indirect
-	golang.org/x/text v0.27.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 )
